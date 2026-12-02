@@ -6,6 +6,6 @@ Ben Worrell
 
 # Usage
 ```bash
-# build project
+# build project [duh]
 cargo build
 ```

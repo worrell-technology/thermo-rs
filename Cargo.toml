@@ -12,3 +12,4 @@ name = "thermo_rs"
 path = "src/main.rs"
 
 [dependencies]
+indexmap = "2.14.2"
