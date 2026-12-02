@@ -53,13 +53,51 @@ pub mod thermo {
         }
     }
 
+    /*
+    Fluid: Struct that obviously handles fluid properties for a given name
+    this is the backbone for the FluidLibrary, which is just a glorified hashmap
+    */
     #[derive(Debug, PartialEq, Clone)]
     pub struct Fluid {
-        name: String, // this is redundant - if you were smarter you'd save the bities
+        name: String, // this is redundant - if you were smarter you'd save the bitties
         comments: String,
         molecular_weight: f64,
         heat_of_formation: f64, // taken at 298.15 K
         coeffs: Vec<ThermoCoeffs>,
+    }
+
+    impl Fluid {
+        pub fn new(
+            name: &str,
+            comments: &str,
+            molecular_weight: f64,
+            heat_of_formation: f64,
+            coeffs: Option<Vec<ThermoCoeffs>>
+        ) -> Self {
+            Self {
+                name: name.to_string(),
+                comments: comments.to_string(),
+                molecular_weight,
+                heat_of_formation,
+                coeffs: coeffs.unwrap_or_default() // man, I love Rust for this kind of stuff
+            }
+        }
+
+        pub fn add_coeffs(&mut self, coeffs: impl Into<Vec<ThermoCoeffs>>) {
+            self.coeffs.extend(coeffs.into());
+        }
+
+        pub fn name(&self) -> &str {
+            &self.name
+        }
+
+        pub fn mw(&self) -> f64 {
+            self.molecular_weight
+        }
+
+        pub fn hf(&self) -> f64 {
+            self.heat_of_formation
+        }
     }
 
     pub struct TempRange {

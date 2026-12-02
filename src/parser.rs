@@ -2,6 +2,7 @@ use std::{fs, path::Path};
 
 pub mod input {
     use super::*;
+    use crate::thermo::FluidLibrary;
 
     pub fn parse_input(
         thermo_inp: &Path,
