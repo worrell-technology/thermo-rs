@@ -1,5 +1,19 @@
-pub mod thermo {
+use crate::constants::R_U;
+
+pub trait FluidProperties {
+    fn cp(&self, t: f64) -> Option<f64>;
+    fn cv(&self, t: f64) -> Option<f64>;
+    fn h(&self, t: f64) -> Option<f64>;
+    fn u(&self, t: f64) -> Option<f64>;
+    fn s(&self, t: f64) -> Option<f64>;
+    fn g(&self, t: f64) -> Option<f64>;
+}
+
+// module handling fluid properties and base operations - also defines master
+// library for quick access after reading thermo.lib
+pub mod fluid {
     use std::sync::OnceLock;
+    use crate::thermo::FluidProperties;
     // need ordered map so we can serialize reliably
     use indexmap::IndexMap;
 
@@ -22,10 +36,10 @@ pub mod thermo {
     }
 
     /*
-    Fluid Library: Singleton that is created upon read of thermo.lib and is
+    Fluid Library: created upon read of thermo.lib and is
     stored initially at compile time. I think I need to restructure this a
-    little bit to allow for the user to reload the thermo (through a "reload()")
-    function as part of the API but we will burn that bridge when we get to it
+    little bit to allow for the user to reload the thermo (through a "reload()"
+    function as part of the API) but we will burn that bridge when we get to it
     */
     #[derive(Debug, PartialEq, Clone)]
     pub struct FluidLibrary {
@@ -100,6 +114,34 @@ pub mod thermo {
         }
     }
 
+    // roll up fluid properties from the thermo coefficients 
+    impl FluidProperties for Fluid {
+        fn cp(&self, t: f64) -> Option<f64> {
+            self.coeffs.iter().find_map(|c: &ThermoCoeffs| c.cp(t))
+        }
+
+        fn cv(&self, t: f64) -> Option<f64> {
+            self.coeffs.iter().find_map(|c: &ThermoCoeffs| c.cv(t))
+        }
+
+        fn h(&self, t: f64) -> Option<f64> {
+            self.coeffs.iter().find_map(|c: &ThermoCoeffs| c.h(t))
+        }
+
+        fn u(&self, t: f64) -> Option<f64> {
+            self.coeffs.iter().find_map(|c: &ThermoCoeffs| c.u(t))
+        }
+
+        fn s(&self, t: f64) -> Option<f64> {
+            self.coeffs.iter().find_map(|c: &ThermoCoeffs| c.s(t))
+        }
+
+        fn g(&self, t: f64) -> Option<f64> {
+            self.coeffs.iter().find_map(|c: &ThermoCoeffs| c.g(t))
+        }
+    }
+
+    #[derive(Debug, PartialEq, Clone)]
     pub struct TempRange {
         min: f64,
         max: f64,
@@ -146,5 +188,76 @@ pub mod thermo {
         fn from(c: ThermoCoeffs) -> Self {
             vec![c]
         }
+    }
+
+    impl FluidProperties for ThermoCoeffs {
+        fn cp(&self, t: f64) -> Option<f64> {
+            if self.valid(t) {
+                let mut c: f64 = self.a[6];
+                c = c * t + self.a[5];
+                c = c * t + self.a[4];
+                c = c * t + self.a[3];
+                c = c * t + self.a[2];
+                c = c * t + self.a[1];
+                c = c * t + self.a[0];
+                Some(c * R_U / (t * t))
+            } else {
+                None
+            }
+        }
+
+        fn cv(&self, t: f64) -> Option<f64> {
+            self.cp(t).map(|x: f64| x - R_U)
+        }
+
+        fn h(&self, t: f64) -> Option<f64> {
+            if self.valid(t) {
+                let mut h: f64 = self.a[6] / 5.0f64;
+                h = h * t + self.a[5] / 4.0f64;
+                h = h * t + self.a[4] / 3.0f64;
+                h = h * t + self.a[3] / 2.0f64;
+                h = h * t + self.a[2];
+                h = h * t + self.b[0];
+                h = h * t + self.a[0];
+                h = h * t + self.a[1] * t.ln();
+                Some(h * R_U * t)
+            } else {
+                None
+            }
+        }
+
+        fn u(&self, t: f64) -> Option<f64> {
+            self.h(t).map(|x: f64| x - t)
+        }
+
+        fn s(&self, t: f64) -> Option<f64> {
+            if self.valid(t) {
+                let mut s: f64 = self.a[6] / 4.0f64;
+                s = s * t + self.a[5] / 3.0f64;
+                s = s * t + self.a[4] / 2.0f64;
+                s = s * t + self.a[3];
+                s = s * t + self.b[1];
+                s = s * t + self.a[1];
+                Some(s * t - self.a[0] / 2.0f64)
+            } else {
+                None
+            }
+        }
+
+        fn g(&self, t: f64) -> Option<f64> {
+            if self.valid(t) {
+                let mut g: f64 = -self.a[6] / 20.0f64;
+                g = g * t - self.a[5] / 12.0f64;
+                g = g * t - self.a[4] / 6.0f64;
+                g = g * t - self.a[3] / 2.0f64;
+                g = g * t - self.a[2] + self.b[1];
+                g = g * t - self.a[1] + self.b[0];
+                g = g * t - self.a[0] / 2.0;
+                Some(g / t + t.ln() * (self.a[1] - self.a[2]))
+            } else {
+                None
+            }
+        }
+
     }
 }
