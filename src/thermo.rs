@@ -13,6 +13,7 @@ pub trait FluidProperties {
 // library for quick access after reading thermo.lib
 pub mod fluid {
     use super::{FluidProperties, R_U};
+    use rkyv::{Archive, Deserialize, Serialize};
     use std::sync::OnceLock;
     // need ordered map so we can serialize reliably
     use indexmap::IndexMap;
@@ -41,7 +42,8 @@ pub mod fluid {
     little bit to allow for the user to reload the thermo (through a "reload()"
     function as part of the API) but we will burn that bridge when we get to it
     */
-    #[derive(Debug, PartialEq, Clone)]
+    #[derive(Archive, Serialize, Deserialize, Debug, PartialEq, Clone)]
+    #[rkyv(derive(Debug, PartialEq))]
     pub struct FluidLibrary {
         pub fluids: IndexMap<String, Fluid>,
     }
@@ -71,7 +73,8 @@ pub mod fluid {
     Fluid: Struct that obviously handles fluid properties for a given name
     this is the backbone for the FluidLibrary, which is just a glorified hashmap
     */
-    #[derive(Debug, PartialEq, Clone)]
+    #[derive(Archive, Serialize, Deserialize, Debug, PartialEq, Clone)]
+    #[rkyv(derive(Debug, PartialEq))]
     pub struct Fluid {
         name: String, // this is redundant - if you were smarter you'd save the bitties
         comments: String,
@@ -141,7 +144,8 @@ pub mod fluid {
         }
     }
 
-    #[derive(Debug, PartialEq, Clone)]
+    #[derive(Archive, Serialize, Deserialize, Debug, PartialEq, Clone)]
+    #[rkyv(derive(Debug, PartialEq))]
     pub struct TempRange {
         min: f64,
         max: f64,
@@ -160,7 +164,8 @@ pub mod fluid {
         }
     }
 
-    #[derive(Debug, PartialEq, Clone)]
+    #[derive(Archive, Serialize, Deserialize, Debug, PartialEq, Clone)]
+    #[rkyv(derive(Debug, PartialEq))]
     pub struct ThermoCoeffs {
         range: TempRange,
         a: [f64; 7],
