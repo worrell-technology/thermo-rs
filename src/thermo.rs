@@ -12,8 +12,8 @@ pub trait FluidProperties {
 // module handling fluid properties and base operations - also defines master
 // library for quick access after reading thermo.lib
 pub mod fluid {
+    use super::{FluidProperties, R_U};
     use std::sync::OnceLock;
-    use crate::thermo::FluidProperties;
     // need ordered map so we can serialize reliably
     use indexmap::IndexMap;
 
@@ -54,7 +54,7 @@ pub mod fluid {
                 fluids: fluids
                     .into_iter()
                     .map(|f| (f.name().to_string(), f))
-                    .collect()
+                    .collect(),
             })
         }
 
@@ -86,14 +86,14 @@ pub mod fluid {
             comments: &str,
             molecular_weight: f64,
             heat_of_formation: f64,
-            coeffs: Option<Vec<ThermoCoeffs>>
+            coeffs: Option<Vec<ThermoCoeffs>>,
         ) -> Self {
             Self {
                 name: name.to_string(),
                 comments: comments.to_string(),
                 molecular_weight,
                 heat_of_formation,
-                coeffs: coeffs.unwrap_or_default() // man, I love Rust for this kind of stuff
+                coeffs: coeffs.unwrap_or_default(), // man, I love Rust for this kind of stuff
             }
         }
 
@@ -114,7 +114,7 @@ pub mod fluid {
         }
     }
 
-    // roll up fluid properties from the thermo coefficients 
+    // roll up fluid properties from the thermo coefficients
     impl FluidProperties for Fluid {
         fn cp(&self, t: f64) -> Option<f64> {
             self.coeffs.iter().find_map(|c: &ThermoCoeffs| c.cp(t))
@@ -180,7 +180,7 @@ pub mod fluid {
         }
 
         fn valid(&self, t: f64) -> bool {
-            t >= self.range.min & t <= self.range.max
+            t >= self.range.min && t <= self.range.max
         }
     }
 
@@ -258,6 +258,5 @@ pub mod fluid {
                 None
             }
         }
-
     }
 }
