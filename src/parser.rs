@@ -1,35 +1,10 @@
 use rkyv::rancor::Error as RkyvError;
 use std::{fs, path::Path};
 
-pub mod input {
-    use super::*;
-    use crate::thermo::{Fluid, FluidLibrary, ThermoCoeffs};
+mod libgen {
+    use crate::thermo::fluid::{Fluid, TempRange, ThermoCoeffs};
 
-    pub fn parse_input(
-        thermo_inp: &Path,
-        thermo_lib: &Path,
-    ) -> Result<(), String> {
-        /*
-        Parse a thermo.inp file into a thermo.lib binary for quick downloading
-        of properties
-        */
-        let contents: String =
-            fs::read_to_string(thermo_inp).map_err(|e: Error| {
-                format!("cannot read file '{}': {e}", thermo_inp.display())
-            })?;
-
-        let db: FluidLibrary =
-            FluidLibrary::new(parse_text(&contents)?).unwrap();
-
-        let raw = rkyv::to_bytes::<RkyvError>(&db)
-            .map_err(|e| format!("error in serialization: {e}"))?;
-
-        fs::write(thermo_lib, &raw).map_err(|e| {
-            format!("cannot write to '{}': {e}", thermo_lib.display())
-        })
-    }
-
-    fn parse_text(data: &str) -> Result<Vec<Fluid>, String> {
+    pub fn parse_text(data: &str) -> Result<Vec<Fluid>, String> {
         // roll up all lines without comments or start/end data
         let mut lines: Vec<&str> = data
             .lines()
@@ -109,7 +84,7 @@ pub mod input {
                 parse_interval(
                     interval_lines[base],
                     interval_lines[base + 1],
-                    interval_lines[bse + 2],
+                    interval_lines[base + 2],
                 )
             })
             .collect::<Result<Vec<_>, _>>()?;
@@ -191,5 +166,57 @@ pub mod input {
             .next()
             .and_then(|t| t.parse().ok())
             .ok_or_else(|| format!("cannot parse usize from '{s}'"))
+    }
+}
+
+pub mod input {
+    use super::*;
+    use crate::thermo::fluid::{
+        ArchivedFluidLibrary, FluidLibrary, init_library, library,
+    };
+    use libgen::parse_text;
+
+    pub fn read_thermo(
+        thermo_lib: &Path,
+    ) -> Result<&'static FluidLibrary, String> {
+        let bytes: Vec<u8> = fs::read(thermo_lib).map_err(|e| {
+            format!("cannot read '{}': {e}", thermo_lib.display())
+        })?;
+        let archived = parse(&bytes)?;
+        let db = rkyv::deserialize::<FluidLibrary, RkyvError>(archived)
+            .map_err(|e| format!("rkyv deserialize error: {e}"))
+            .unwrap();
+        init_library(db);
+        Ok(library())
+    }
+
+    // TODO: we might be able to wrap this so that when we write a new thermo
+    // it clears and updates the fluid library automatically...
+    pub fn write_thermo(
+        thermo_inp: &Path,
+        thermo_lib: &Path,
+    ) -> Result<(), String> {
+        /*
+        Parse a thermo.inp file into a thermo.lib binary for quick downloading
+        of properties
+        */
+        let contents: String = fs::read_to_string(thermo_inp).map_err(|e| {
+            format!("cannot read file '{}': {e}", thermo_inp.display())
+        })?;
+
+        let db: FluidLibrary =
+            FluidLibrary::new(parse_text(&contents)?).unwrap();
+
+        let raw = rkyv::to_bytes::<RkyvError>(&db)
+            .map_err(|e| format!("error in serialization: {e}"))?;
+
+        fs::write(thermo_lib, &raw).map_err(|e| {
+            format!("cannot write to '{}': {e}", thermo_lib.display())
+        })
+    }
+
+    fn parse(bytes: &[u8]) -> Result<&ArchivedFluidLibrary, String> {
+        rkyv::access::<ArchivedFluidLibrary, RkyvError>(bytes)
+            .map_err(|e| format!("rkyv acces error: {e}"))
     }
 }
