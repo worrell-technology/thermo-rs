@@ -182,10 +182,8 @@ pub mod input {
         })?;
         let archived = parse(&bytes)?;
         let db = rkyv::deserialize::<FluidLibrary, RkyvError>(archived)
-            .map_err(|e| format!("rkyv deserialize error: {e}"))
-            .unwrap();
-        init_library(db);
-        Ok(())
+            .map_err(|e| format!("rkyv deserialize error: {e}"))?;
+        init_library(db)
     }
 
     // TODO: we might be able to wrap this so that when we write a new thermo
@@ -202,8 +200,8 @@ pub mod input {
             format!("cannot read file '{}': {e}", thermo_inp.display())
         })?;
 
-        let db: FluidLibrary =
-            FluidLibrary::new(parse_text(&contents)?).unwrap();
+        let db: FluidLibrary = FluidLibrary::new(parse_text(&contents)?)
+            .map_err(|e| format!("cannot create libary: {e}"))?;
 
         let raw = rkyv::to_bytes::<RkyvError>(&db)
             .map_err(|e| format!("error in serialization: {e}"))?;

@@ -28,10 +28,10 @@ pub mod fluid {
     // you WILL thank me later
     pub static LIBRARY: OnceLock<RwLock<FluidLibrary>> = OnceLock::new();
 
-    pub fn init_library(lib: FluidLibrary) {
+    pub fn init_library(lib: FluidLibrary) -> Result<(), String> {
         LIBRARY
             .set(RwLock::new(lib))
-            .expect("library already initialized");
+            .map_err(|_| "library already initialized".to_string())
     }
 
     pub fn library() -> std::sync::RwLockReadGuard<'static, FluidLibrary> {

@@ -14,3 +14,7 @@ path = "src/main.rs"
 [dependencies]
 indexmap = "2.14.2"
 rkyv = { version = "0.8.18", features = ["std", "indexmap-2"]}
+
+[build-dependencies]
+indexmap = "2.14.2"
+rkyv = { version = "0.8.18", features = ["std", "indexmap-2"]}
