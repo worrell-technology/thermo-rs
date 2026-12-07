@@ -56,10 +56,12 @@ pub mod fluid {
 
             for fluid in fluids {
                 let name = fluid.name().to_string();
-                if map.contains_key(&name) {
-                    return Err(format!("duplicate species: {name}").into());
+                // if map.contains_key(&name) {
+                //     return Err(format!("duplicate species: {name}").into());
+                // }
+                if !map.contains_key(&name) {
+                    map.insert(name, fluid);
                 }
-                map.insert(name, fluid);
             }
             Ok(Self { fluids: map })
         }
@@ -119,6 +121,10 @@ pub mod fluid {
         pub fn hf(&self) -> f64 {
             self.heat_of_formation
         }
+
+        pub fn get_coeffs(&self) -> &Vec<ThermoCoeffs> {
+            &self.coeffs
+        }
     }
 
     // roll up fluid properties from the thermo coefficients
@@ -163,10 +169,14 @@ pub mod fluid {
             if !min.is_finite() || !max.is_finite() {
                 return Err("temperature bounds must be finite".into());
             }
-            if min <= 0.0 || max < min {
+            if min <= 0.0 || max <= 0.0 {
                 return Err("invalid temperature range".into());
             }
-            Ok(Self { min, max })
+            if max < min {
+                Ok(Self { min: max, max: min })
+            } else {
+                Ok(Self { min, max })
+            }
         }
 
         pub fn min(&self) -> f64 {

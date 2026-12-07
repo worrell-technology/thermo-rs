@@ -123,8 +123,8 @@ mod libgen {
             parse_f64_field(second_coeff_line, 16, 32)?,
         ];
         let consts = [
-            parse_f64_field(second_coeff_line, 32, 48).unwrap_or(0.0),
             parse_f64_field(second_coeff_line, 48, 64).unwrap_or(0.0),
+            parse_f64_field(second_coeff_line, 64, 80).unwrap_or(0.0),
         ];
         Ok(ThermoCoeffs::new(temp_range, coeffs, consts).unwrap())
     }
@@ -217,6 +217,6 @@ pub mod input {
 
     fn parse(bytes: &[u8]) -> Result<&ArchivedFluidLibrary, String> {
         rkyv::access::<ArchivedFluidLibrary, RkyvError>(bytes)
-            .map_err(|e| format!("rkyv acces error: {e}"))
+            .map_err(|e| format!("rkyv access error: {e}"))
     }
 }
