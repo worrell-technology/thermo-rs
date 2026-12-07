@@ -232,7 +232,7 @@ pub mod fluid {
         }
 
         fn u(&self, t: f64) -> Option<f64> {
-            self.h(t).map(|x: f64| x - t)
+            self.h(t).map(|x: f64| x - R_U * t)
         }
 
         fn s(&self, t: f64) -> Option<f64> {
@@ -250,18 +250,7 @@ pub mod fluid {
         }
 
         fn g(&self, t: f64) -> Option<f64> {
-            if self.valid(t) {
-                let mut g: f64 = -self.a[6] / 20.0f64;
-                g = g * t - self.a[5] / 12.0f64;
-                g = g * t - self.a[4] / 6.0f64;
-                g = g * t - self.a[3] / 2.0f64;
-                g = g * t - self.a[2] + self.b[1];
-                g = g * t - self.a[1] + self.b[0];
-                g = g * t - self.a[0] / 2.0;
-                Some(g / t + t.ln() * (self.a[1] - self.a[2]))
-            } else {
-                None
-            }
+            self.h(t).zip(self.s(t)).map(|(h, s)| h - t * s)
         }
     }
 }
