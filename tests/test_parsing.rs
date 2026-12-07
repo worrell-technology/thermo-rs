@@ -360,10 +360,10 @@ fn write_then_read_round_trip() {
     fs::write(&inp, join(lines)).unwrap();
 
     write_thermo(&inp, &lib).unwrap();
-    let loaded = read_thermo(&lib).unwrap();
+    read_thermo(&lib).unwrap();
+    let loaded = library();
 
-    // read_thermo returns the global it just initialised.
-    assert!(std::ptr::eq(loaded, library()));
+    assert_eq!(*loaded, *library());
 
     rm(&inp);
     rm(&lib);

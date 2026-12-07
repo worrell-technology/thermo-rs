@@ -172,13 +172,11 @@ mod libgen {
 pub mod input {
     use super::*;
     use crate::thermo::fluid::{
-        ArchivedFluidLibrary, FluidLibrary, init_library, library,
+        ArchivedFluidLibrary, FluidLibrary, LIBRARY, init_library,
     };
     use libgen::parse_text;
 
-    pub fn read_thermo(
-        thermo_lib: &Path,
-    ) -> Result<&'static FluidLibrary, String> {
+    pub fn read_thermo(thermo_lib: &Path) -> Result<(), String> {
         let bytes: Vec<u8> = fs::read(thermo_lib).map_err(|e| {
             format!("cannot read '{}': {e}", thermo_lib.display())
         })?;
@@ -187,7 +185,7 @@ pub mod input {
             .map_err(|e| format!("rkyv deserialize error: {e}"))
             .unwrap();
         init_library(db);
-        Ok(library())
+        Ok(())
     }
 
     // TODO: we might be able to wrap this so that when we write a new thermo
@@ -213,6 +211,29 @@ pub mod input {
         fs::write(thermo_lib, &raw).map_err(|e| {
             format!("cannot write to '{}': {e}", thermo_lib.display())
         })
+    }
+
+    pub fn update_thermo(
+        thermo_inp: &Path,
+        thermo_lib: &Path,
+    ) -> Result<(), String> {
+        let contents = fs::read_to_string(thermo_inp).map_err(|e| {
+            format!("cannotread '{}': {e}", thermo_inp.display())
+        })?;
+        let fluids = libgen::parse_text(&contents)?;
+        let db: FluidLibrary = FluidLibrary::new(fluids)
+            .map_err(|e| format!("cannot create library: {e}"))?;
+        let raw = rkyv::to_bytes::<RkyvError>(&db)
+            .map_err(|e| format!("serialization error: {e}"))?;
+        fs::write(thermo_lib, &raw)
+            .map_err(|e| format!("cannot write library: {e}"))?;
+        let mut current = LIBRARY
+            .get()
+            .ok_or("libary not initialized")?
+            .write()
+            .map_err(|e| format!("library lock poisoned: {e}"))?;
+        *current = db;
+        Ok(())
     }
 
     fn parse(bytes: &[u8]) -> Result<&ArchivedFluidLibrary, String> {

@@ -14,7 +14,7 @@ pub trait FluidProperties {
 pub mod fluid {
     use super::{FluidProperties, R_U};
     use rkyv::{Archive, Deserialize, Serialize};
-    use std::sync::OnceLock;
+    use std::sync::{OnceLock, RwLock};
     // need ordered map so we can serialize reliably
     use indexmap::IndexMap;
 
@@ -26,14 +26,20 @@ pub mod fluid {
     // set up the functions to be able to declare the FluidLibrary as a
     // singleton - this will prevent massive ownership bugs down the line and
     // you WILL thank me later
-    static LIBRARY: OnceLock<FluidLibrary> = OnceLock::new();
+    pub static LIBRARY: OnceLock<RwLock<FluidLibrary>> = OnceLock::new();
 
     pub fn init_library(lib: FluidLibrary) {
-        LIBRARY.set(lib).expect("library already initialized");
+        LIBRARY
+            .set(RwLock::new(lib))
+            .expect("library already initialized");
     }
 
-    pub fn library() -> &'static FluidLibrary {
-        LIBRARY.get().expect("library not initialized")
+    pub fn library() -> std::sync::RwLockReadGuard<'static, FluidLibrary> {
+        LIBRARY
+            .get()
+            .expect("library not initialized")
+            .read()
+            .expect("library lock poisoned")
     }
 
     /*

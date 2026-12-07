@@ -15,8 +15,11 @@ use std::{
     panic::{self, AssertUnwindSafe},
     path::{Path, PathBuf},
 };
-use thermo_rs::parser::input::{read_thermo, write_thermo};
 use thermo_rs::thermo::fluid::FluidLibrary;
+use thermo_rs::{
+    parser::input::{read_thermo, write_thermo},
+    thermo::fluid::library,
+};
 
 const THERMO_INP: &str =
     concat!(env!("CARGO_MANIFEST_DIR"), "/data/thermo.inp");
@@ -41,7 +44,9 @@ struct RefSpecies {
     intervals: Vec<RefInterval>,
 }
 
-fn snapshot(lib: &FluidLibrary) -> Vec<RefSpecies> {
+fn snapshot(
+    lib: &std::sync::RwLockReadGuard<'static, FluidLibrary>,
+) -> Vec<RefSpecies> {
     let _ = lib;
     lib.fluids
         .values()
@@ -371,10 +376,11 @@ fn binary_matches_plain_text_for_every_species() {
     let expected = reference();
     let lib_path = convert_real_file();
 
-    let lib = read_thermo(&lib_path).unwrap_or_else(|e| {
+    read_thermo(&lib_path).unwrap_or_else(|e| {
         panic!("read_thermo failed on converted file: {e}")
     });
-    let actual = snapshot(lib);
+    let lib = library();
+    let actual = snapshot(&lib);
     let _ = fs::remove_file(&lib_path);
 
     // Independent check on the binary itself.
