@@ -52,12 +52,16 @@ pub mod fluid {
         pub fn new(
             fluids: Vec<Fluid>,
         ) -> Result<Self, Box<dyn std::error::Error>> {
-            Ok(Self {
-                fluids: fluids
-                    .into_iter()
-                    .map(|f| (f.name().to_string(), f))
-                    .collect(),
-            })
+            let mut map = IndexMap::new();
+
+            for fluid in fluids {
+                let name = fluid.name().to_string();
+                if map.contains_key(&name) {
+                    return Err(format!("duplicate species: {name}").into());
+                }
+                map.insert(name, fluid);
+            }
+            Ok(Self { fluids: map })
         }
 
         pub fn get(&self, name: &str) -> Option<&Fluid> {
@@ -156,11 +160,21 @@ pub mod fluid {
             min: f64,
             max: f64,
         ) -> Result<Self, Box<dyn std::error::Error>> {
-            if max < min {
-                Ok(Self { min: max, max: min })
-            } else {
-                Ok(Self { min, max })
+            if !min.is_finite() || !max.is_finite() {
+                return Err("temperature bounds must be finite".into());
             }
+            if min <= 0.0 || max < min {
+                return Err("invalid temperature range".into());
+            }
+            Ok(Self { min, max })
+        }
+
+        pub fn min(&self) -> f64 {
+            self.min
+        }
+
+        pub fn max(&self) -> f64 {
+            self.max
         }
     }
 
@@ -186,6 +200,18 @@ pub mod fluid {
 
         fn valid(&self, t: f64) -> bool {
             t >= self.range.min && t <= self.range.max
+        }
+
+        pub fn range(&self) -> &TempRange {
+            &self.range
+        }
+
+        pub fn coefficients(&self) -> &[f64; 7] {
+            &self.a
+        }
+
+        pub fn integration_constants(&self) -> &[f64; 2] {
+            &self.b
         }
     }
 
