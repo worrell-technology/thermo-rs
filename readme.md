@@ -23,7 +23,7 @@ The master input file can be overidden using the `THERMO_INP` environment variab
 $env:THERMO_INP = "data/alternative.inp"
 cargo build
 ```
-### Linux/MaxOS
+### Linux/MacOS
 ```bash
 THERMO_INP=data/alternative.inp cargo build
 ```

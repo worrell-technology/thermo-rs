@@ -93,8 +93,26 @@ pub mod fluid {
             self.fluids.get(name)
         }
 
+        pub fn contains(&self, name: &str) -> bool {
+            self.fluids.contains_key(name)
+        }
+
+        pub fn len(&self) -> usize {
+            self.fluids.len()
+        }
+
+        pub fn is_empty(&self) -> bool {
+            self.fluids.is_empty()
+        }
+
         pub fn iter(&self) -> impl Iterator<Item = (&String, &Fluid)> {
             self.fluids.iter()
+        }
+
+        pub fn names(
+            &self,
+        ) -> indexmap::map::Keys<'_, std::string::String, Fluid> {
+            self.fluids.keys()
         }
     }
 
