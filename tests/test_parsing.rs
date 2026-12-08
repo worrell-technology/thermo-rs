@@ -298,7 +298,7 @@ fn write_thermo_reports_missing_input_file() {
         &scratch("does_not_exist.inp"),
         &scratch("unused.lib"),
     ));
-    assert!(e.contains("cannot read file"), "{e}");
+    assert!(e.contains("cannot read input"), "{e}");
 }
 
 #[test]
@@ -309,7 +309,7 @@ fn write_thermo_reports_unwritable_output() {
     fs::write(&inp, join(species("He", 1))).unwrap();
 
     let e = err_of(write_thermo(&inp, &lib));
-    assert!(e.contains("cannot write to"), "{e}");
+    assert!(e.contains("cannot write library"), "{e}");
     rm(&inp);
 }
 

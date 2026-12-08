@@ -1,6 +1,7 @@
 mod common;
 
 use common::*;
+
 use thermo_rs::thermo::FluidProperties;
 
 #[test]

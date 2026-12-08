@@ -172,7 +172,7 @@ mod libgen {
 pub mod input {
     use super::*;
     use crate::thermo::fluid::{
-        ArchivedFluidLibrary, FluidLibrary, LIBRARY, init_library,
+        ArchivedFluidLibrary, FluidLibrary, replace_library,
     };
     use libgen::parse_text;
 
@@ -183,7 +183,7 @@ pub mod input {
         let archived = parse(&bytes)?;
         let db = rkyv::deserialize::<FluidLibrary, RkyvError>(archived)
             .map_err(|e| format!("rkyv deserialize error: {e}"))?;
-        init_library(db)
+        replace_library(db)
     }
 
     // TODO: we might be able to wrap this so that when we write a new thermo
@@ -196,42 +196,34 @@ pub mod input {
         Parse a thermo.inp file into a thermo.lib binary for quick downloading
         of properties
         */
-        let contents: String = fs::read_to_string(thermo_inp).map_err(|e| {
-            format!("cannot read file '{}': {e}", thermo_inp.display())
-        })?;
-
-        let db: FluidLibrary = FluidLibrary::new(parse_text(&contents)?)
-            .map_err(|e| format!("cannot create libary: {e}"))?;
-
-        let raw = rkyv::to_bytes::<RkyvError>(&db)
-            .map_err(|e| format!("error in serialization: {e}"))?;
-
-        fs::write(thermo_lib, &raw).map_err(|e| {
-            format!("cannot write to '{}': {e}", thermo_lib.display())
-        })
+        let _ = build_thermo(thermo_inp, thermo_lib)?;
+        Ok(())
     }
 
     pub fn update_thermo(
-        thermo_inp: &Path,
-        thermo_lib: &Path,
+        thermo_inp: impl AsRef<Path>,
+        thermo_lib: impl AsRef<Path>,
     ) -> Result<(), String> {
-        let contents = fs::read_to_string(thermo_inp).map_err(|e| {
-            format!("cannotread '{}': {e}", thermo_inp.display())
-        })?;
-        let fluids = libgen::parse_text(&contents)?;
+        let db = build_thermo(thermo_inp, thermo_lib)?;
+        replace_library(db)
+    }
+
+    fn build_thermo(
+        thermo_inp: impl AsRef<Path>,
+        thermo_lib: impl AsRef<Path>,
+    ) -> Result<FluidLibrary, String> {
+        // NOTE: this code has a pretty nasty side effect where it silently
+        // generates the thermo.lib - this needs to be fixed
+        let contents = fs::read_to_string(thermo_inp)
+            .map_err(|e| format!("cannot read input: {e}"))?;
+        let fluids = parse_text(&contents)?;
         let db: FluidLibrary = FluidLibrary::new(fluids)
             .map_err(|e| format!("cannot create library: {e}"))?;
         let raw = rkyv::to_bytes::<RkyvError>(&db)
             .map_err(|e| format!("serialization error: {e}"))?;
         fs::write(thermo_lib, &raw)
             .map_err(|e| format!("cannot write library: {e}"))?;
-        let mut current = LIBRARY
-            .get()
-            .ok_or("libary not initialized")?
-            .write()
-            .map_err(|e| format!("library lock poisoned: {e}"))?;
-        *current = db;
-        Ok(())
+        Ok(db)
     }
 
     fn parse(bytes: &[u8]) -> Result<&ArchivedFluidLibrary, String> {

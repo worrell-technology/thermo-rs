@@ -14,8 +14,9 @@ pub trait FluidProperties {
 pub mod fluid {
     use super::{FluidProperties, R_U};
     use rkyv::{Archive, Deserialize, Serialize};
-    use std::sync::{OnceLock, RwLock};
+    use std::sync::{OnceLock, RwLock, RwLockReadGuard};
     // need ordered map so we can serialize reliably
+    use crate::EMBEDDED_THERMO;
     use indexmap::IndexMap;
 
     // OPEN ISSUES
@@ -26,20 +27,36 @@ pub mod fluid {
     // set up the functions to be able to declare the FluidLibrary as a
     // singleton - this will prevent massive ownership bugs down the line and
     // you WILL thank me later
-    pub static LIBRARY: OnceLock<RwLock<FluidLibrary>> = OnceLock::new();
+    static LIBRARY: OnceLock<RwLock<FluidLibrary>> = OnceLock::new();
 
-    pub fn init_library(lib: FluidLibrary) -> Result<(), String> {
-        LIBRARY
-            .set(RwLock::new(lib))
-            .map_err(|_| "library already initialized".to_string())
+    fn load_embedded_library() -> FluidLibrary {
+        use rkyv::rancor::Error as RkyvError;
+        let archived =
+            rkyv::access::<ArchivedFluidLibrary, RkyvError>(EMBEDDED_THERMO)
+                .expect("invalid embedded thermo database");
+        rkyv::deserialize::<FluidLibrary, RkyvError>(archived)
+            .expect("cannot deserialize thermo database")
     }
 
-    pub fn library() -> std::sync::RwLockReadGuard<'static, FluidLibrary> {
+    pub fn library() -> RwLockReadGuard<'static, FluidLibrary> {
         LIBRARY
-            .get()
-            .expect("library not initialized")
+            .get_or_init(|| RwLock::new(load_embedded_library()))
             .read()
             .expect("library lock poisoned")
+    }
+
+    pub(crate) fn replace_library(db: FluidLibrary) -> Result<(), String> {
+        match LIBRARY.get() {
+            Some(lock) => {
+                *lock
+                    .write()
+                    .map_err(|e| format!("library lock poisoned: {e}"))? = db;
+                Ok(())
+            }
+            None => LIBRARY.set(RwLock::new(db)).or_else(|_| {
+                Err("library initailized concurrently".to_string())
+            }),
+        }
     }
 
     /*
