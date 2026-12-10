@@ -4,6 +4,9 @@ NASA CEA-Style Thermodynamics library for Rust-based propulsion calculations
 # Author
 Ben Worrell
 
+>[!Note]
+>This project is mainly for me learning Rust, eventually I want to get it to a point where it can be a bona-fide production tool, but that's definitely a ways out.
+
 # Installation and Build
 The thermodynamic database is generated automatically during compulation
 
