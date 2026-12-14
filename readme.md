@@ -4,8 +4,28 @@ NASA CEA-Style Thermodynamics library for Rust-based propulsion calculations
 # Author
 Ben Worrell
 
-# Installation and Build
-The thermodynamic database is generated automatically during compulation
+# Installation
+Add `thermo-rs` to project:
+```bash
+cargo add thermo-rs
+```
+OR
+```toml
+[dependencies]
+thermo-rs = "0.1.0"
+```
+OR to use the latest development version
+```toml
+[dependencies]
+thermo-rs = { git = "https://github.com/worrell-technology/thermo-rs" }
+```
+The thermodynamic database is generated automatically during compilation
+
+> [!Important]
+> The crate is named `thermo-rs` in Cargo, but its import name is `thermo_rs`.
+> ```rust
+> use thermo_rs::*;
+> ```
 
 ## Database Source
 The default master thermodynamic input file is `data/thermo.inp`.
@@ -151,3 +171,6 @@ fn main() -> Result<(), String> {
 ```
 
 The update affects the active database for the lifetime of the running process. It does not modify the database embedded in the compiled executable (for now).
+
+# License
+This projects is licensed under MIT

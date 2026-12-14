@@ -53,9 +53,9 @@ pub mod fluid {
                     .map_err(|e| format!("library lock poisoned: {e}"))? = db;
                 Ok(())
             }
-            None => LIBRARY.set(RwLock::new(db)).or_else(|_| {
-                Err("library initailized concurrently".to_string())
-            }),
+            None => LIBRARY
+                .set(RwLock::new(db))
+                .map_err(|_| "library initialized concurrently".to_string()),
         }
     }
 
@@ -163,7 +163,7 @@ pub mod fluid {
             self.heat_of_formation
         }
 
-        pub fn get_coeffs(&self) -> &Vec<ThermoCoeffs> {
+        pub fn get_coeffs(&self) -> &[ThermoCoeffs] {
             &self.coeffs
         }
     }

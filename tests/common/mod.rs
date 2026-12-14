@@ -1,4 +1,4 @@
-use thermo_rs::thermo::fluid::{Fluid, TempRange, ThermoCoeffs};
+use thermo_rs::thermo::fluid::{TempRange, ThermoCoeffs};
 
 // TODO: Adjust this to generate a real fluid with properties that can be
 // validated against inputs
@@ -11,6 +11,8 @@ pub fn make_test_coeffs() -> ThermoCoeffs {
     .unwrap()
 }
 
+// I don't want to use this code yet but it's here as a reference for when I build new tests
+/*
 pub fn make_test_fluid() -> Fluid {
     Fluid::new(
         "TEST",
@@ -35,3 +37,4 @@ pub fn assert_approx_eq(
         "Expected {expected}, got {actual}, error = {error}, tolerance = {tolerance}"
     );
 }
+*/

@@ -2,6 +2,21 @@
 name = "thermo-rs"
 version = "0.1.0"
 edition = "2024"
+license = "MIT"
+description = "NASA CEA-motivated thermodynamic properties library"
+repository = "https://github.com/worrell-technology/thermo-rs"
+readme = "readme.md"
+
+include = [
+    "src/**",
+    "data/thermo.inp",
+    "build.rs",
+    "Cargo.toml",
+    "Cargo.lock",
+    "readme.md",
+    "LICENSE",
+    "CHANGELOG.md"
+]
 
 [lib]
 name = "thermo_rs"
@@ -12,7 +27,7 @@ name = "thermo_rs"
 path = "src/main.rs"
 
 [dependencies]
-indexmap = "2.14.2"
+indexmap = "2.15.0"
 rkyv = { version = "0.8.18", features = ["std", "indexmap-2"]}
 
 [build-dependencies]
