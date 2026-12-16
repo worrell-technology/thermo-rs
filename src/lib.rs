@@ -1,7 +1,9 @@
 pub mod constants;
+pub mod mixtures;
 pub mod parser;
 pub mod thermo;
 
+pub use mixtures::mixture::Mixture;
 pub use parser::input::update_thermo;
 pub use thermo::FluidProperties;
 pub use thermo::fluid::library;
